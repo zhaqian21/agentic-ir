@@ -102,19 +102,57 @@ def audit_reads(records, changed):
     return stats
 
 
+def exact_pair_p(u, v):
+    return min(1.0, 2 * sum(comb(u + v, i) for i in range(min(u, v) + 1)) / 2 ** (u + v))
+
+
+def read_evidence():
+    with (HERE / "evidence.csv").open(encoding="utf-8", newline="") as inp:
+        return list(csv.DictReader(inp))
+
+
+def evidence_results(data, pairs, audit):
+    """Check diagnostic labels against the paired IDs and the recorded decision point."""
+    expected = {r["instance"]: int(r["num"]) for r in data if r["arm"] == "bm25"}
+    base, policy, wins, losses, new_pages, new_support, missed = [], [], [], [], [], [], []
+    for r in audit:
+        num = int(r["num"])
+        if expected.pop(r["instance"], None) != num:
+            raise ValueError("Mismatched or duplicate evidence record")
+        a, b = (pairs[num - 1][key] for key in ARMS)
+        x, y = int(r["bm25_grounded_em"]), int(r["policy_grounded_em"])
+        pages, support, missing = (int(r[k]) for k in ("base_new_docs", "base_new_support", "never_recovered"))
+        if not (0 <= x <= a["em"] and 0 <= y <= b["em"] and 0 <= missing <= support <= pages):
+            raise ValueError("Inconsistent evidence flags or search counts")
+        if not b["change_at"] and (x != y or pages):
+            raise ValueError("Unchanged path cannot diverge")
+        for selected, dest in [(x, base), (y, policy), (x < y, wins), (x > y, losses),
+                               (pages, new_pages), (support, new_support), (missing, missed)]:
+            if selected:
+                dest.append(num)
+    if expected:
+        raise ValueError("Missing evidence record")
+    return {"bm25_grounded_em": len(base), "policy_grounded_em": len(policy),
+            "grounded_win": sorted(wins), "grounded_loss": sorted(losses),
+            "grounded_p": exact_pair_p(len(wins), len(losses)),
+            "searches_with_new_docs": len(new_pages), "searches_with_new_support": len(new_support),
+            "never_recovered_positions": sorted(missed)}
+
+
 def summarize(data, sample, audit=None):
     pairs = validate(data, sample)
     changed = [p for p in pairs if p["bm25"]["change_at"]]
     diff = {key: [p["bm25"]["num"] for p in changed if p["policy"]["em"] - p["bm25"]["em"] == delta]
             for key, delta in (("win", 1), ("loss", -1), ("tie", 0))}
     u, v = len(diff["win"]), len(diff["loss"])
-    exact = min(1.0, 2 * sum(comb(u + v, i) for i in range(min(u, v) + 1)) / 2 ** (u + v))
+    exact = exact_pair_p(u, v)
+    evidence = evidence_results(data, pairs, read_evidence()) if sample == "backtest100" else None
     arms = {arm: aggregate([p[arm] for p in pairs]) for arm in ARMS}
     return {"sample": sample, "arms": arms, "actual_net": sum(r["actual_net"] for r in arms.values()),
             "changed": {a: aggregate([p[a] for p in changed]) for a in ARMS} if changed else {},
             "by_hop": {a: {str(h): aggregate([p[a] for p in pairs if p[a]["hops"] == h])
                            for h in sorted({p[a]["hops"] for p in pairs})} for a in ARMS},
-            "changed_by_outcome": diff, "exact_p": exact,
+            "changed_by_outcome": diff, "exact_p": exact, "evidence": evidence,
             "reads": audit_reads(read_audit(sample) if audit is None else audit, changed)}
 
 

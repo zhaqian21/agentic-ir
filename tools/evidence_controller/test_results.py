@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from report.results import read_audit, read_metrics, summarize, validate
+from report.results import evidence_results, read_audit, read_evidence, read_metrics, summarize, validate
 
 
 class ReportTests(unittest.TestCase):
@@ -53,6 +53,21 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report["exact_p"], 1.0)
         self.assertEqual(report["reads"], dict(n=47, nonempty=41, supporting_doc=16,
                                                nonempty_support=14, first_open_support=9))
+
+    def test_evidence_and_displaced_searches(self):
+        data = read_metrics("backtest100")
+        pairs = validate(data, "backtest100")
+        records = read_evidence()
+        evidence = evidence_results(data, pairs, records[::-1])
+        self.assertEqual(evidence, dict(bm25_grounded_em=19, policy_grounded_em=15,
+                                        grounded_win=[74], grounded_loss=[3, 15, 18, 37, 46],
+                                        grounded_p=0.21875, searches_with_new_docs=31,
+                                        searches_with_new_support=8, never_recovered_positions=[6, 21]))
+        for key, value in [("num", "2"), ("policy_grounded_em", "1"), ("never_recovered", "100")]:
+            with self.assertRaises(ValueError):
+                evidence_results(data, pairs, [{**records[0], key: value}, *records[1:]])
+        with self.assertRaises(ValueError):
+            evidence_results(data, pairs, records[1:])
 
     def test_read_trace_must_match_fork(self):
         data, reads = read_metrics("dev6"), read_audit("dev6")
