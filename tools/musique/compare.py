@@ -1,16 +1,20 @@
-"""Recompute paired MuSiQue pilot results offline from numeric episode metrics."""
+"""Recompute the paired MuSiQue comparison offline from per-episode metrics."""
 from __future__ import annotations
 
 import argparse
 import csv
 from itertools import combinations
 import json
+from math import comb
 from pathlib import Path
 import statistics
 
 ROOT = Path(__file__).resolve().parents[2]
 IDS = ROOT / "repro479/verify04/pilot-15.txt"
 RESULTS = ROOT / "results/musique-longcat-comparison.csv"
+FULL_IDS = ROOT / "repro479/verify04/pilot-100.txt"
+ORIGINAL = ROOT / "results/musique-longcat-100.csv"
+SUPPLEMENT = ROOT / "results/musique-longcat-supplement.csv"
 ARMS = ("bm25", "bge", "fused")
 COUNTS = ("calls", "prompt", "cached", "output", "search", "fetch", "empty", "tool_errors")
 RATES = ("f1", "recall10")
@@ -51,6 +55,60 @@ def validate(rows, ids):
     return grouped
 
 
+def assemble(original, supplement, ids):
+    """Keep every attempted case. Only replace entire triples at incomplete positions."""
+    if len(set(ids)) != len(ids) or not ids:
+        raise ValueError("Original manifest must have distinct IDs")
+
+    def unpack(rows):
+        metrics, mapping, failures = [], {}, set()
+        for raw in rows:
+            if set(raw) != COLUMNS | {"num", "stopped"} or None in raw.values():
+                raise ValueError("Unexpected trial columns")
+            pos = int(raw["num"])
+            qid = raw["instance"]
+            if not 1 <= pos <= len(ids) or mapping.setdefault(pos, qid) != qid:
+                raise ValueError("Inconsistent question position")
+            if raw["stopped"] == "provider_rejected":
+                if int(raw["em"]) or float(raw["f1"]):
+                    raise ValueError("Rejected response cannot have a nonzero answer score")
+                failures.add(pos)
+            elif raw["stopped"] != "answer":
+                raise ValueError("Unknown completion status")
+            metrics.append({k: raw[k] for k in COLUMNS})
+        if metrics:
+            validate(metrics, list(mapping.values()))
+        return metrics, mapping, failures
+
+    base, positions, failed = unpack(original)
+    extra, swaps, extra_failed = unpack(supplement)
+    if positions != dict(enumerate(ids, 1)):
+        raise ValueError("Original sample does not match its manifest")
+    if set(swaps) != failed or extra_failed or set(swaps.values()) & set(ids):
+        raise ValueError("Provide one complete, previously unused replacement per incomplete triple")
+    for pos, qid in swaps.items():
+        if qid.split("__")[1][0] != ids[pos - 1].split("__")[1][0]:
+            raise ValueError("Replacement changes the hop stratum")
+    common_ids = [qid for i, qid in enumerate(ids, 1) if i not in failed]
+    common = [r for r in base if r["instance"] in common_ids]
+    paired_ids = [swaps.get(i, qid) for i, qid in enumerate(ids, 1)]
+    return {"original": (base, ids), "common": (common, common_ids),
+            "paired": (common + extra, paired_ids)}
+
+
+def load_sample(name):
+    if name == "pilot":
+        return read_metrics(), IDS.read_text(encoding="utf-8-sig").splitlines()
+    ids = FULL_IDS.read_text(encoding="utf-8-sig").splitlines()
+    return assemble(read_metrics(ORIGINAL), read_metrics(SUPPLEMENT), ids)[name]
+
+
+def paired_pvalue(left, right):
+    """Two-sided exact McNemar test conditional on the number of discordant pairs."""
+    n = left + right
+    return min(1.0, 2 * sum(comb(n, k) for k in range(min(left, right) + 1)) / (2 ** n))
+
+
 def aggregate(records):
     n = len(records)
     correct = sum(r["em"] for r in records)
@@ -79,6 +137,7 @@ def summarize(rows, ids):
             x, y = arms[a][q]["em"], arms[b][q]["em"]
             key = ("both" if x else "neither") if x == y else (a if x else b)
             counts[key].append(i)
+        counts["exact_p"] = paired_pvalue(len(counts[a]), len(counts[b]))
         pairs[f"{a}-{b}"] = counts
     return {"arms": totals, "by_hop": by_hop, "paired_correct": pairs}
 
@@ -86,8 +145,12 @@ def summarize(rows, ids):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="Include breakdowns by hops and question pairs")
+    parser.add_argument("--sample", choices=("paired", "original", "common", "pilot"), default="paired",
+                        help="100 complete pairs (default), original 100, 98 common cases, or first 15")
     args = parser.parse_args()
-    report = summarize(read_metrics(), IDS.read_text(encoding="utf-8-sig").splitlines())
+    rows, ids = load_sample(args.sample)
+    report = summarize(rows, ids)
+    report.update(sample=args.sample, ids=ids)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return

@@ -1,0 +1,7 @@
+num,instance,arm,hops,em,f1,recall10,calls,prompt,cached,output,search,fetch,empty,tool_errors,stopped
+68,musique_structured__3hop1__127716_157828_239539,bm25,3,0,0.0,0.6666666666666666,10,34105,30698,297,8,1,0,0,answer
+68,musique_structured__3hop1__127716_157828_239539,bge,3,1,1.0,1.0,21,124586,115708,1097,16,4,0,0,answer
+68,musique_structured__3hop1__127716_157828_239539,fused,3,0,0.0,0.6666666666666666,10,37434,33782,519,9,0,0,0,answer
+89,musique_structured__3hop1__377943_650651_7262,bm25,3,0,0.0,0.0,38,865261,798169,1601,35,2,0,0,answer
+89,musique_structured__3hop1__377943_650651_7262,bge,3,0,0.0,0.0,48,1047863,1003545,2012,47,0,0,0,answer
+89,musique_structured__3hop1__377943_650651_7262,fused,3,0,0.0,0.0,42,757597,722818,2106,40,1,0,0,answer

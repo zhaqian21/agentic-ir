@@ -1,7 +1,8 @@
 import csv
 import unittest
 
-from compare import IDS, ROOT, read_metrics, summarize
+from compare import (IDS, ROOT, FULL_IDS, ORIGINAL, SUPPLEMENT, assemble, load_sample,
+                     paired_pvalue, read_metrics, summarize)
 
 
 class PairedPilotTest(unittest.TestCase):
@@ -57,6 +58,74 @@ class PairedPilotTest(unittest.TestCase):
         before = summarize(self.rows, self.ids)["arms"]["bm25"]
         self.assertEqual(after["raw"], before["raw"])
         self.assertEqual(after["net"] - before["net"], int(self.rows[0]["cached"]))
+
+
+class ExpansionTest(unittest.TestCase):
+    def setUp(self):
+        self.base = read_metrics(ORIGINAL)
+        self.extra = read_metrics(SUPPLEMENT)
+        self.ids = FULL_IDS.read_text(encoding="utf-8-sig").splitlines()
+
+    def test_original_manifest_and_unchanged_pilot(self):
+        raw, ids = load_sample("original")
+        pilot, first = load_sample("pilot")
+        self.assertEqual((len(ids), len(raw), len(self.extra)), (100, 300, 6))
+        self.assertEqual(ids[:15], first)
+        self.assertEqual(raw[:45], pilot)
+        rejected = {(int(r["num"]), r["arm"]) for r in self.base if r["stopped"] == "provider_rejected"}
+        self.assertEqual(rejected, {(68, "bm25"), (68, "bge"), (89, "fused")})
+
+    def test_matched_and_original_totals(self):
+        cases = {
+            "paired": ([21, 20, 21], [1124320, 1461719, 1237702], 100),
+            "original": ([21, 19, 21], [1114191, 1420809, 1273275], 100),
+            "common": ([21, 19, 21], [1051923, 1405414, 1196646], 98),
+        }
+        for name, (correct, net, n) in cases.items():
+            with self.subTest(name=name):
+                metrics, ids = load_sample(name)
+                report = summarize(metrics, ids)
+                arms = list(report["arms"].values())
+                self.assertEqual([m["correct"] for m in arms], correct)
+                self.assertEqual([m["net"] for m in arms], net)
+                self.assertEqual(len(metrics), 3 * n)
+                self.assertEqual(len(ids), n)
+                self.assertTrue(all(m["net"] == m["raw"] - m["cached"] for m in arms))
+                expected = {"2": 34, "3": n - 67, "4": 33}
+                for groups in report["by_hop"].values():
+                    self.assertEqual({k: v["n"] for k, v in groups.items()}, expected)
+
+    def test_replacements_are_whole_triples(self):
+        samples = assemble(self.base[::-1], self.extra[::-1], self.ids)
+        raw, ids = samples["paired"]
+        self.assertEqual([i for i, pair in enumerate(zip(self.ids, ids), 1) if pair[0] != pair[1]], [68, 89])
+        self.assertEqual(len(set(ids) & set(self.ids)), 98)
+        pairs = summarize(raw, ids)["paired_correct"]["bm25-fused"]
+        self.assertEqual([len(pairs[k]) for k in ("bm25", "fused", "both", "neither")], [6, 6, 15, 73])
+        self.assertEqual(pairs["exact_p"], 1.0)
+
+    def test_reject_bad_supplement(self):
+        def change(key, value):
+            return [{**row, key: value} if row["num"] == "68" else row for row in self.extra]
+
+        wrong_hop = [{**row, "hops": "2", "instance": "musique_structured__2hop__123_321"}
+                     if row["num"] == "68" else row for row in self.extra]
+        for extra in (self.extra[1:], [], change("num", "67"), change("instance", self.ids[67]),
+                      change("stopped", "provider_rejected"), wrong_hop):
+            with self.assertRaises(ValueError):
+                assemble(self.base, extra, self.ids)
+
+    def test_reject_hidden_failures(self):
+        for field, val in [("em", "1"), ("f1", "0.1"), ("stopped", "unknown")]:
+            edited = [{**row, field: val} if row["stopped"] == "provider_rejected" else row
+                      for row in self.base]
+            with self.assertRaises(ValueError):
+                assemble(edited, self.extra, self.ids)
+
+    def test_exact_pairs(self):
+        self.assertEqual(paired_pvalue(0, 0), 1.0)
+        self.assertEqual(paired_pvalue(6, 0), 0.03125)
+        self.assertEqual(paired_pvalue(7, 2), paired_pvalue(2, 7))
 
 
 if __name__ == "__main__":
