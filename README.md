@@ -26,7 +26,7 @@ git submodule status
 ```
 
 - [SIEVE 上游说明](https://github.com/ielab/skim-search-agent/blob/4794575e5de52251e97b3dd6bb1482f3b142a960/docs/SIEVE.md)介绍运行环境、结构检索与评分。使用 Python 3.11 和 Java 21 以上版本。
-- [ITER 上游说明](https://github.com/ielab/skim-search-agent/blob/4794575e5de52251e97b3dd6bb1482f3b142a960/docs/ITER.md)介绍模型、索引与评测配置。
+- [ITER 全库准备与建索引方案](tools/iter/README.md)采用作者独立发布的 i7 检索器，分别准备 BrowseComp-Plus 网页和 InfoSeek 所用的维基百科。100 题试验只抽问题，保留完整检索范围。另见 [SkimSearchAgent 的 ITER 配置](https://github.com/ielab/skim-search-agent/blob/4794575e5de52251e97b3dd6bb1482f3b142a960/docs/ITER.md)。
 - 用 Python 3.11 执行下列命令获取并核对 [MuSiQue Structured](https://huggingface.co/datasets/wshuai190/musique-structured) 的固定版本。需要 curl。已有文件会按大小和摘要校验。
 
 ```sh
