@@ -4,7 +4,21 @@
 
 ## 目前的验证结果
 
-在 MuSiQue Structured 上，以 LongCat-2.6-Flash-Preview 驱动 SIEVE 的 BM25 版本。2、3、4 跳各选 5 题，按原评分器计算。抽样用于验证流程，尚未完成原论文 Tongyi 模型的全量评测。
+LongCat-2.6-Flash-Preview 用三种 SIEVE 排序配置分别在 MuSiQue Structured 的全部 16,583 篇文档中检索和作答。下表按 **100 道三组均完成的题** 配对，其中 2、3、4 跳各有 34、33、33 题。每题每组运行一次。LongCat 是本次用量测试选用的替代答题模型。
+
+| 排序 | 答对 | EM | F1 | 召回率@10 | 模型调用 | 未命中输入 | 输出 | 净 token |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| BM25 | 21/100 | 21.0% | 30.8% | 57.4% | 1,244 | 1,059,407 | 64,913 | 1,124,320 |
+| BGE-Base | 20/100 | 20.0% | 33.2% | 55.5% | 1,644 | 1,334,035 | 127,684 | 1,461,719 |
+| BM25 + BGE-Base | 21/100 | 21.0% | 32.1% | 56.7% | 1,493 | 1,125,412 | 112,290 | 1,237,702 |
+
+BM25 和融合共同答对 15 题，彼此各多答对 6 题。三种配置的精确匹配率最多相差一道题，尚不足以判断准确率优劣。BM25 的净 token 比 BGE 少 23.1%，比融合少 9.2%。净 token 按服务端报告的输入减去缓存命中输入，再加上输出。
+
+[原始 100 题](results/musique-longcat-100.csv)中有 3 份请求被内容审核拒绝，涉及 2 道题。未答计错时三组分别答对 **21、19、21** 题。另取同跳数的[两道补题](results/musique-longcat-supplement.csv)，每道三组全部重配，原始记录完整保留。两套统计共享 98 道题，用量不可相加。
+
+用 `python tools/musique/compare.py` 复算上表。详见[原始样本、补题规则与离线核验](tools/musique/README.md)，包括 BM25 冷启动回放的差异。
+
+### 原始 BM25 小样本按跳数统计
 
 | 跳数 | 答对 | 精确匹配率 | 平均答案 F1 | 文档召回率@10 |
 |---|---:|---:|---:|---:|
@@ -36,7 +50,7 @@ python repro479/audit.py
 
 核验目标为 16,583 个文档、2,409 个问题和 5,911 个有效问题–文档对。可选的 `repro479/align.py` 需要另外将[原始 dev 支持段](https://huggingface.co/datasets/dgslibisey/MuSiQue)中的 `musique_ans_v1.0_dev.jsonl` 按 `support-meta.json` 指定的版本保存为 `repro479/support.jsonl`。对齐输出为候选章节。
 
-### 小样本设置
+### 最初 15 题的设置
 
 保留结构版查询文件中的第一道 2 跳题。各组其余问题按 `SHA256("42/" + qid)` 升序补至 5 题，再按跳数交错排列。使用上游 `configs/sieve/musique_structured_sieve.yaml`，设置 `strategy=research_snip`、`model.driver=loop`、`agent.max_steps=100`，将 `dataset.only_instances` 指向固定题号文件。每次生成上限 4,000 token，阅读上限 12,000 token。
 
