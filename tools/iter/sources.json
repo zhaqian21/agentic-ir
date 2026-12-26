@@ -1,0 +1,122 @@
+{
+  "wiki": {
+    "repo": "Lk123/wiki-25-512",
+    "revision": "fc1e312568b14385c04f41bc09157d8fa4c20658",
+    "files": {
+      "wiki-25-512.jsonl": {
+        "bytes": 18496937987,
+        "sha256": "4d795938bb89cbd7e7467a8da4e772f7ae95e6b533181aeace2a5e3fd3de6393"
+      }
+    }
+  },
+  "bcp": {
+    "repo": "Tevatron/browsecomp-plus-corpus",
+    "revision": "b27b02bc3e45511b8b82a13e6f90ce761df726f6",
+    "files": {
+      "data/train-00000-of-00007.parquet": {
+        "bytes": 218510750,
+        "sha256": "7c07f9e23b1ca548110fd831714cadc67d44db5223bace6e45fcaa795d3153d0"
+      },
+      "data/train-00001-of-00007.parquet": {
+        "bytes": 271758203,
+        "sha256": "e92d8202e0f656a85b262153dbcd22ecf80ea2d0c96d9884f9c8e25480b869ab"
+      },
+      "data/train-00002-of-00007.parquet": {
+        "bytes": 257605847,
+        "sha256": "0e4113a4503342527258d8f2c49877747435f3e65bfe1f7306b4f488c8d225fe"
+      },
+      "data/train-00003-of-00007.parquet": {
+        "bytes": 239125125,
+        "sha256": "0ceea5e703332a2e3ce700f641273400d84583fad84b659d3248ed06d3a9fef3"
+      },
+      "data/train-00004-of-00007.parquet": {
+        "bytes": 259072824,
+        "sha256": "15b62914ddc3de6946893c770f07d5d84d29646e833ca1447955668f2b57940c"
+      },
+      "data/train-00005-of-00007.parquet": {
+        "bytes": 257706279,
+        "sha256": "a9a75708ad37c522e93a774e5a968a3129e12b0559971c8f950a5628e0201df0"
+      },
+      "data/train-00006-of-00007.parquet": {
+        "bytes": 257801458,
+        "sha256": "290062b60c1a6ebba7d5469a37a431f0a2596e68788295284b1b2d35db07b62c"
+      }
+    }
+  },
+  "encoder": {
+    "repo": "ielabgroup/ITER-Qwen3-Embedding-0.6B",
+    "revision": "88b42c41bf80bdfc255485674a8583a530bdee12",
+    "files": {
+      "added_tokens.json": {
+        "bytes": 707,
+        "git_blob": "b54f9135e44c1e81047e8d05cb027af8bc039eed"
+      },
+      "chat_template.jinja": {
+        "bytes": 4116,
+        "git_blob": "699ff8df401fe4788525e9c1f9b86a99eadd6230"
+      },
+      "config.json": {
+        "bytes": 1354,
+        "git_blob": "94bd3e03981d839ba44a47762c58b40d712eef41"
+      },
+      "merges.txt": {
+        "bytes": 1671853,
+        "git_blob": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7"
+      },
+      "model.safetensors": {
+        "bytes": 2383139480,
+        "sha256": "5e46af1fda6367847edaf0ed6b93a99ec32266f10265c42826e268439be9fa74"
+      },
+      "special_tokens_map.json": {
+        "bytes": 613,
+        "git_blob": "ac23c0aaa2434523c494330aeb79c58395378103"
+      },
+      "tokenizer.json": {
+        "bytes": 11423803,
+        "sha256": "4689bbafe5096d0a16cf2849ede8c67a98d4925bde8eba491f4a6839b1954fc6"
+      },
+      "tokenizer_config.json": {
+        "bytes": 5429,
+        "git_blob": "033180d1a49bec51853fb9fe93b9fdc066e1cc44"
+      },
+      "vocab.json": {
+        "bytes": 2776833,
+        "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569"
+      }
+    }
+  },
+  "qrels": {
+    "repo": "texttron/BrowseComp-Plus",
+    "revision": "046949032b0328319cc9a02663a759ec601d9402",
+    "files": {
+      "topics-qrels/qrel_golds.txt": {
+        "bytes": 36336,
+        "sha256": "b875af4a745712bee7a94f464ed989232f8c77977c31824428470e11dcb28c73"
+      },
+      "topics-qrels/qrel_evidence.txt": {
+        "bytes": 76162,
+        "sha256": "a6f594975be57339de9e4e9f67f13c044f647feda77c0b84c45a1581e3041bd1"
+      }
+    }
+  },
+  "infoseek": {
+    "repo": "Lk123/InfoSeek",
+    "revision": "137a171bd9e6b31d20d0239d5d73269900fb4540",
+    "files": {
+      "data/infoseek_eval.jsonl": {
+        "bytes": 112318,
+        "git_blob": "70e2c09776a3ba6b2564b7d8fe48dbe17f8da3a5"
+      }
+    }
+  },
+  "bcp-questions": {
+    "repo": "mteb/BrowseCompPlusRetrieval",
+    "revision": "16df5da3ad2796a72cdff1704764b90383b7c209",
+    "files": {
+      "gold_and_evidence-queries/test-00000-of-00001.parquet": {
+        "bytes": 265243,
+        "sha256": "f6fd912c4bb8e39753558b1d2bb85f553473792b6a802a1f945ec830b073ce33"
+      }
+    }
+  }
+}
