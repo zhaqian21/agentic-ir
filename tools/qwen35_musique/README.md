@@ -80,3 +80,18 @@ python -m unittest discover -s tools/qwen35_musique -v
 `repeated_actions` 用来诊断循环。移除预算提示后，如果最近 1、2 或 3 步搜索或阅读与紧前的一段逐步相同，给当前这一步计一次。操作名、参数、命中文档、已读文档和返回文本必须全部相同。无效调用另计。该统计在答题结束后进行，不会改变策略或生成结果。
 
 答题模型的采样、硬件和动态批处理均可能影响独立复跑的轨迹。保存实际运行的版本、调度参数和原始回执。公开表只保留题号和评测指标。
+
+## 首轮并发检索诊断
+
+下面的检查取首轮中最早收到模型回复的 64 条搜索，重用已保存的查询和本机 Lucene 索引。已有回执若从旧任务复制，需在 `reused-rows.json` 的 `rows` 列出题号。两次命令分别启动全新 Python 进程。第一组直接并发，第二组在同一进程先做一次串行搜索预热。每组接着做两轮串行和三轮并发。既检查命中文档的顺序，也对照返回文本的哈希。诊断不调用答题模型。
+
+```sh
+export PYTHONPATH="$PWD/repro479/src${PYTHONPATH:+:$PYTHONPATH}"
+export HF_HUB_OFFLINE=1 BQL_DENSE=0
+python tools/qwen35_musique/startup.py --index "$INDEX" --width 64 \
+  --output "$EXP/cold.json" "$STAGE"
+python tools/qwen35_musique/startup.py --index "$INDEX" --width 64 \
+  --warm-up --output "$EXP/warm.json" "$STAGE"
+```
+
+预热只影响当前进程。先运行检查再另启进程做评测时，评测仍然从冷启动开始。原始在线轨迹与固定查询回放分开保存，重放命中文档的变化无法推算重新答题的准确率。
