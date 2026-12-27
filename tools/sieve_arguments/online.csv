@@ -1,0 +1,4 @@
+episode,old_empty,old_net,shared_net,new_calls,new_prompt,new_cached,new_output,new_net,supplement,search,fetch,empty,syntax,results,distinct_docs,support10,support_all,support_total,repairs,length_stops,primary_answered,primary_correct,blocked,budget_stop,extra_answered,extra_correct,visible_literal,extra_prompt,extra_cached,extra_output
+1,14,4876,1912,3,7503,6202,80,1381,0,2,2,0,0,2,6,2,2,3,1,0,0,,1,0,0,,,0,0,0
+2,13,1107,129,27,375104,342732,11379,43751,103,28,0,0,2,26,32,2,3,3,1,2,0,,0,1,1,0,1,38256,38163,10
+3,57,4181,117,11,46846,41929,444,5361,0,10,1,0,3,7,27,2,3,3,1,0,1,0,0,0,0,,0,0,0,0
