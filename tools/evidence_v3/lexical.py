@@ -87,6 +87,19 @@ def clauses(query):
                  if normalized(t))
 
 
+def evidence_names(text):
+    """Reject ambiguous spans ending at a key delimiter in flattened key-value text.
+
+    Without field separators, 'value Next Key:' has no recoverable boundary.
+    Keep separately delimited values; never guess which words belong to a key.
+    """
+    raw = clean(text)
+    for segment in re.finditer(r"[^,;:()\[\]|.?!\n\"=]+", raw):
+        if segment.end() < len(raw) and raw[segment.end()] in ":=":
+            continue
+        yield from names(segment[0])
+
+
 def protect(query, k, past):
     """A new name, literal, date or field can change retrieval even with familiar words."""
     raw = clean(query)

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import re
 
 from .history import History, Option
-from .lexical import QUESTION_WORDS, clean, concepts, names, normalized, protect, terms
+from .lexical import QUESTION_WORDS, clean, concepts, evidence_names, names, normalized, protect, terms
 
 
 @dataclass(frozen=True)
@@ -66,7 +66,7 @@ def alternative(state: History):
     for doc, kind, source in [(None, "question", state.question), *state.sources]:
         for fragment in re.split(r"[.!?\n;]", source):
             bag = terms(fragment)
-            for name in names(fragment):
+            for name in (names(fragment) if kind == "question" else evidence_names(fragment)):
                 words = terms(name)
                 if not words - prior:
                     continue

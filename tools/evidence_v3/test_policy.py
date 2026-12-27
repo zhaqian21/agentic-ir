@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.evidence_v3.history import History, Card, Observation, Option
-from tools.evidence_v3.lexical import names
+from tools.evidence_v3.lexical import evidence_names, names
 from tools.evidence_v3.policy import read_score, review
 from tools.evidence_v3.sieve import EvidencePolicy, search_args, tool
 
@@ -103,6 +103,20 @@ class Gain(unittest.TestCase):
 
 
 class Stalls(unittest.TestCase):
+    def test_flattened_metadata_does_not_form_names_across_fields(self):
+        for boundary in (":", "=", "：", "＝"):
+            for key in ("Catalog", "Book type", "Index Card", "Series identifier"):
+                text = f"Publisher: Octave House {key}{boundary} Black Willow"
+                self.assertEqual(list(evidence_names(text)), ["black willow"])
+
+    def test_explicit_delimiters_keep_values_separate(self):
+        self.assertEqual(list(evidence_names("Publisher: Silver Snow | Label: Iron Vine")),
+                         ["silver snow", "iron vine"])
+
+    def test_ambiguity_in_an_excerpt_does_not_generate_a_fake_pivot(self):
+        state = prepare(page(snippet="Atlas: Bronze Star Color: amber"), "Who is Copper Atlas?")
+        self.assertEqual(review(state, "Copper Atlas", 5, None).reason, "no-safe-pivot")
+
     def test_conjunction_separates_subjects(self):
         state = prepare(question="How are Copper Atlas and Dune Manor connected?")
         self.assertEqual(review(state, "Copper Atlas", 5, None).query, '"dune manor"')

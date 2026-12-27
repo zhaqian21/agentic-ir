@@ -15,7 +15,10 @@ def display(observation):
 
     rows = re.split(r"(?m)(?=^  \d+[ ~] \S+  [\x22\x27])", observation)
     for row in rows[1:]:
-        values = cards(row.strip("\r\n").replace("\n", " "))
+        # Upstream structure_str appends ",…" *after* the last complete entry.
+        line = row.strip("\r\n").replace("\n", " ")
+        line = re.sub(r",…(?=\]  (?:ib\[|matched: ))", "", line)
+        values = cards(line)
         if len(values) != 1:
             continue
         c = values[0]
