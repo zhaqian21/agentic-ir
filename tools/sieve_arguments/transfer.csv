@@ -1,0 +1,4 @@
+group,episodes,turns,searches,empty,repaired_empty,unresolved_empty,other_changes,affected
+original_bm25,100,1244,870,27,27,0,0,2
+original_bge,100,1644,1247,0,0,0,0,0
+original_fused,100,1493,1113,1,0,1,0,0
