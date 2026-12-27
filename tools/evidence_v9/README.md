@@ -1,5 +1,7 @@
 # V9 补检索决策和关系证据复核
 
+**[查看扩展到 100 题的结果](extension/README.md)**，含新增 70 题、严格隔离 83 题和净 token 核算。下文保留首批 30 题的数据。
+
 在 30 道新 MuSiQue Structured 开发题上，V9 和直接提交初稿均答对 11 题，V8 答对 10 题。V9 相对 V8 少用 22,773 个净 token，少搜 24 次。**V9 没有纠正初稿的错误。** 在本批试验中，直接提交初稿获得同样的准确率，成本更低。
 
 [预设方案](PROTOCOL.md) · [冻结提交](https://github.com/zhaqian21/agentic-ir/commit/c31defaf3b7e7324e6d68ec9acb245851d7f352b) · [首轮数表](results.csv) · [单题补充记录](supplement.csv)

@@ -23,12 +23,12 @@ FIELDS = (["num", "hop", "shared"] + COMMON +
           [a+"_"+k for a in ARMS for k in ("ok", "em", "f1", *COST)])
 
 
-def validate(r):
+def validate(r, *, max_num=30):
     def require(condition):
         if not condition:
             raise ValueError(f"Invalid row {r['num']}")
     require(set(r) == set(FIELDS))
-    require(1 <= r["num"] <= 30 and r["hop"] in (2, 3, 4))
+    require(1 <= r["num"] <= max_num and r["hop"] in (2, 3, 4))
     require(0 <= r["shared"] <= r["hop"] and r["empty"] <= r["search"])
     require(r["search"]+r["read"] <= r["steps"])
     require(r["compact_visible"] <= r["target_visible"] <= 1)
