@@ -1,0 +1,9 @@
+num,same_support_set,length_stops,original_literal,original_displayed,original_supports,original_late_support,original_cycle_start,original_cycle_length,original_first_prompt,original_first_cached,original_first_completion,original_cycle_net,v3_literal,v3_displayed,v3_supports,v3_late_support,v3_cycle_start,v3_cycle_length,v3_first_prompt,v3_first_cached,v3_first_completion,v3_cycle_net
+8,1,0,6,7,3,1,0,0,2666,2513,35,0,7,10,3,1,0,0,2686,1792,29,0
+17,1,0,37,57,2,1,0,0,6947,6779,37,0,29,42,2,1,0,0,6949,2862,29,0
+51,1,0,0,61,2,0,0,0,26381,25823,28,0,0,58,2,0,0,0,25974,3072,9,0
+54,1,3,0,39,4,0,0,0,35085,34587,29,0,0,45,4,0,0,0,35941,3328,43,0
+74,1,0,22,42,3,0,0,0,39557,38377,26,0,22,47,3,0,0,0,38888,12870,27,0
+81,1,0,0,47,2,0,0,0,24994,24723,9,0,0,59,2,0,0,0,25838,21376,54,0
+89,1,0,0,78,0,0,0,0,15440,14216,53,0,0,109,0,0,0,0,15452,4352,43,0
+94,1,0,0,39,2,0,0,0,23129,18998,49,0,0,60,2,0,31,25,22413,7296,33,67091
