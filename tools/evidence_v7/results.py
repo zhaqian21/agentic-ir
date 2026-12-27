@@ -1,0 +1,151 @@
+"""Paired counts and actual incremental usage, standard library only."""
+import csv
+import json
+import math
+from collections import Counter
+from pathlib import Path
+from statistics import mean, median
+
+TABLE = Path(__file__).with_name("results.csv")
+EXTRA = TABLE.with_name("supplement.csv")
+ARMS = ("a", "b", "c")
+COST = ("calls", "input", "cached", "output")
+FIELDS = ("num hop shared search empty read exact soft repair steps "
+          "b_changed c_changed c_seek c_proposed c_veto proposed_em "
+          "b_format c_format c_citation c_ambiguous c_mismatch c_supported c_incomplete "
+          "c_declared c_gap c_quoted target_visible draft_visible draft_extra").split() + [
+              f"{a}_{k}" for a in ARMS for k in ("ok", "em", "f1", *COST)]
+
+
+def validate(r):
+    def require(condition):
+        if not condition:
+            raise ValueError(f"Invalid row {r['num']}")
+    require(1 <= r["num"] <= 30 and r["hop"] in (2, 3, 4))
+    require(0 <= r["shared"] <= r["hop"] and r["empty"] <= r["search"])
+    require(r["search"]+r["read"] <= r["steps"])
+    for k, v in r.items():
+        require(v >= 0 and math.isfinite(v))
+        if (k.endswith(("_ok", "_f1", "_em")) or k in FIELDS[FIELDS.index("b_changed"):FIELDS.index("a_ok")]):
+            require(v <= 1)
+    for a in ARMS:
+        require(r[a+"_cached"] <= r[a+"_input"])
+        require(not r[a+"_em"] or r[a+"_f1"] == 1)
+        if a == "a":
+            require(r["a_ok"] <= r["a_calls"] <= 100)
+            require(r["a_em"] <= r["a_ok"])
+        else:
+            require(r[a+"_calls"] == r[a+"_ok"] <= r["a_ok"])
+            require(r[a+"_changed"] <= r[a+"_ok"])
+            if not r[a+"_changed"]:
+                require((r[a+"_em"], r[a+"_f1"]) == (r["a_em"], r["a_f1"]))
+        if not r[a+"_calls"]:
+            require(sum(r[a+"_"+k] for k in COST) == 0)
+    require(r["c_seek"] + r["c_changed"] <= r["c_ok"])
+    require(r["c_proposed"] == r["c_changed"] + r["c_veto"])
+    require(r["proposed_em"] == r["c_em"] or r["c_veto"])
+    require(r["c_proposed"] <= r["c_ok"])
+    require(r["c_supported"]+r["c_incomplete"]+r["c_ambiguous"] <= r["c_format"] <= r["c_ok"])
+    require(r["c_citation"] <= r["c_quoted"] <= r["c_format"])
+    require(r["b_format"] <= r["b_ok"] and r["c_changed"] <= r["c_declared"])
+    require(r["c_veto"] <= r["c_proposed"] and r["c_mismatch"] <= r["c_veto"])
+    if not r["a_ok"]:
+        require(r["a_f1"] == 0 and r["draft_visible"] == 0 and r["draft_extra"] == 0)
+
+
+def load(path=TABLE, supplemental=False):
+    with path.open(encoding="ascii", newline="") as f:
+        reader = csv.DictReader(f)
+        if reader.fieldnames != FIELDS:
+            raise ValueError("Unexpected schema")
+        data = [{k: float(v) if k.endswith("_f1") else int(v) for k, v in row.items()}
+                for row in reader]
+    if supplemental:
+        if len(data) != 1 or not all(data[0][a+"_ok"] for a in ARMS):
+            raise ValueError("Expected one complete supplemental row")
+    elif (sorted(r["num"] for r in data) != list(range(1, 31)) or
+            Counter(r["hop"] for r in data) != {2: 10, 3: 10, 4: 10}):
+        raise ValueError("Unpaired panel")
+    for row in data:
+        validate(row)
+    return data
+
+
+def combine(primary, supplemental):
+    """Supplement only a missing draft. Never replace a valid answer, including a wrong one."""
+    index = {r["num"]: r for r in supplemental}
+    missing = {r["num"] for r in primary if not r["a_ok"]}
+    if len(supplemental) != len(index) or set(index) != missing:
+        raise ValueError("Can only substitute one row per missing draft")
+    for old in primary:
+        if old["num"] in index:
+            new = index[old["num"]]
+            if (old["hop"], old["shared"]) != (new["hop"], new["shared"]):
+                raise ValueError("Supplement stratum mismatch")
+            if not all(new[a+"_ok"] for a in ARMS):
+                raise ValueError("Incomplete replacement")
+    return [index.get(r["num"], r) for r in primary]
+
+
+def exact_p(wins, losses):
+    n = wins + losses
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(wins, losses)+1)) / 2**n)
+
+
+def net(row, arm):
+    return row[arm+"_input"] - row[arm+"_cached"] + row[arm+"_output"]
+
+
+def usage(rows, arms):
+    sums = {k: sum(r[a+"_"+k] for a in arms for r in rows) for k in COST}
+    values = sorted(sum(net(r, a) for a in arms) for r in rows)
+    sums.update(miss=sums["input"] - sums["cached"], net=sum(values), mean=mean(values),
+                median=median(values), p95=values[math.ceil(.95 * len(rows))-1], max=max(values))
+    return sums
+
+
+def contrast(rows, base, treatment):
+    diffs = [r[treatment+"_em"] - r[base+"_em"] for r in rows]
+    wins, losses = diffs.count(1), diffs.count(-1)
+    return dict(wins=wins, losses=losses, tied=len(diffs)-wins-losses, delta=mean(diffs),
+                p=exact_p(wins, losses))
+
+
+def summary(rows):
+    if not rows:
+        return {"n": 0}
+    results = {}
+    for a in ARMS:
+        results[a] = dict(correct=sum(r[a+"_em"] for r in rows), em=mean(r[a+"_em"] for r in rows),
+                          f1=mean(r[a+"_f1"] for r in rows), ok=sum(r[a+"_ok"] for r in rows),
+                          path=usage(rows, ["a"] if a == "a" else ["a", a]),
+                          increment=usage(rows, [a]))
+    pairs = {b+"-"+a: contrast(rows, a, b)
+             for a, b in (("a","b"), ("a","c"), ("b","c"), ("a","proposed"), ("proposed","c"))}
+    counts = {k: sum(r[k] for r in rows) for k in FIELDS[3:FIELDS.index("a_ok")]}
+    counts["rank"] = counts["exact"] + counts["soft"]
+    counts["tools"] = counts["search"] + counts["read"]
+    counts["nonempty"] = counts["search"] - counts["empty"]
+    counts["supported_correct"] = sum(r["c_supported"]*r["c_em"] for r in rows)
+    counts["supported_wrong"] = counts["c_supported"] - counts["supported_correct"]
+    counts["visible_wrong"] = sum(r["target_visible"]*(1-r["a_em"]) for r in rows)
+    counts["cited_supported_wrong"] = sum(r["c_citation"]*r["c_supported"]*(1-r["c_em"]) for r in rows)
+    return dict(n=len(rows), arms=results, pairs=pairs, counts=counts, physical=usage(rows, ARMS))
+
+
+def analyze(rows):
+    return dict(planned=summary(rows),
+                complete=summary([r for r in rows if all(r[a+"_ok"] for a in ARMS)]),
+                no_overlap=summary([r for r in rows if not r["shared"]]),
+                hops={str(h): summary([r for r in rows if r["hop"] == h]) for h in (2, 3, 4)})
+
+
+def panels():
+    primary, extra = load(), load(EXTRA, True)
+    paired = combine(primary, extra)
+    return {"primary": analyze(primary), "supplemental": summary(extra), "paired": analyze(paired),
+            "physical_all": usage(primary+extra, ARMS)}
+
+
+if __name__ == "__main__":
+    print(json.dumps(panels(), indent=2, sort_keys=True, allow_nan=False))
