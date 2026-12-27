@@ -97,3 +97,15 @@ python tools/qwen35_musique/startup.py --index "$INDEX" --width 64 \
 ```
 
 预热只影响当前进程。先运行检查再另启进程做评测时，评测仍然从冷启动开始。原始在线轨迹与固定查询回放分开保存，重放命中文档的变化无法推算重新答题的准确率。
+
+## 可选的同进程预热
+
+上面发布的 4B 成绩采用冷启动。要单独验证预热条件，先选新的 `$EXP` 路径并按相同方法准备清单、模型服务与计量入口。在“执行上游策略”的子进程里，把原命令从 `python -m agent_search.cli run` 到 YAML 文件的部分换成下面这行，保留其后全部参数。
+
+```sh
+python ../../tools/qwen35_musique/warm_eval.py --log "$STAGE/priming.jsonl" configs/sieve/musique_structured_sieve.yaml \
+```
+
+启动器使用固定版本 CLI 解析的参数和环境。在评测进程打开已存在的 MuSiQue 索引后，先用独立的空白工具状态搜索一次 `music`，取前两篇，丢弃临时状态，再进入正式评测。此搜索不调用答题模型，返回内容不进入任何题的历史。每次重新启动评测进程都会重新执行一次。预热日志记录时间、进程、命中数量和返回摘要。
+
+复核时保留阶段目录内的 `priming.jsonl`。脚本会检查首次预热记录是否早于该批次的首个模型请求，拒绝合并带预热日志和不带日志的阶段。预热组的汇总含有 `retrieval_startup=prewarmed`。没有预热日志的历史批次需要按原始运行记录判断启动方式。

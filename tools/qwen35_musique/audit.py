@@ -217,6 +217,29 @@ def check_receipts(rows, receipts, model, seen, cohort=None):
     return phases
 
 
+def priming(stages):
+    times = []
+    for stage in stages:
+        log = stage / "priming.jsonl"
+        if not log.exists():
+            times.append(None)
+            continue
+        traces = list(records(log))
+        expect(traces, "Empty warm-up log")
+        for event in traces:
+            expect(
+                event["corpus"] == "musique_structured" and event["strategy"] == "sieve_bm25"
+                and event["action"] == "search_s" and 0 < event["n"] <= 2
+                and event["seconds"] >= 0 and re.fullmatch("[a-f0-9]{64}", event["sha256"]),
+                "Wrong warm-up event",
+            )
+        first = min(e["started"] for e in records(stage / "receipts.jsonl"))
+        expect(traces[0]["timestamp"] <= first, "Model request before warm-up")
+        times.append(traces[0]["timestamp"])
+    expect(len({t is None for t in times}) == 1, "Mixed warm-up conditions")
+    return times[0] is not None
+
+
 def collect(stages, cohort, expected, model):
     seen = set()
     table = {}
@@ -272,6 +295,7 @@ def main():
     args = parser.parse_args()
     truth = load_cohort(args.data)
     order = paired(list(truth))["paired"] if args.paired else list(truth)
+    warmed = priming(args.stages)
     rows, phases = collect(args.stages, truth, order, args.model)
     result = {
         "model": args.model,
@@ -281,6 +305,8 @@ def main():
         "ids_sha256": hashlib.sha256(("\n".join(order) + "\n").encode()).hexdigest(),
     }
     result["by_hop"] = {str(h): aggregate([r for r in rows if r["hop"] == h]) for h in (2, 3, 4)}
+    if warmed:
+        result["retrieval_startup"] = "prewarmed"
     args.output.mkdir(parents=True, exist_ok=False)
     with (args.output / "metrics.csv").open("w", newline="", encoding="utf-8") as fp:
         writer = csv.DictWriter(fp, fieldnames=list(rows[0]), lineterminator="\n")
