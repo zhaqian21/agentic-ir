@@ -4,6 +4,10 @@
 
 ## 目前的验证结果
 
+[Qwen3.5-4B 与 LongCat 的同题比较](tools/qwen35_musique/RESULTS.md)覆盖 MuSiQue Structured 的 100 道完整配对题。使用 SIEVE-BM25，两套配置分别答对 9 题和 21 题。4B 的 70 道题运行了 100 步，检索首批并发时还出现了排序差异。报告提供了[逐题指标](tools/qwen35_musique/metrics.csv)和[本地复核方法](tools/qwen35_musique/README.md)。
+
+### LongCat 的 15 题试跑
+
 在 MuSiQue Structured 上，以 LongCat-2.6-Flash-Preview 驱动 SIEVE 的 BM25 版本。2、3、4 跳各选 5 题，按原评分器计算。抽样用于验证流程，尚未完成原论文 Tongyi 模型的全量评测。
 
 | 跳数 | 答对 | 精确匹配率 | 平均答案 F1 | 文档召回率@10 |

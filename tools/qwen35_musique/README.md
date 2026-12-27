@@ -1,5 +1,7 @@
 # 在 MuSiQue 上验证 Qwen3.5 与 SIEVE-BM25
 
+[100 题结果与局限](RESULTS.md) · [逐题指标](metrics.csv) · [按跳数汇总](summary.json)
+
 这里用 Qwen3.5 替换答题模型，保留 [SkimSearchAgent 固定版本](https://github.com/ielab/skim-search-agent/tree/4794575e5de52251e97b3dd6bb1482f3b142a960) 的原始 `research_snip` 策略、提示、工具解析、Lucene 检索和官方评分。报告归类为替代模型验证。上游配置及代码不作修改。
 
 ## 选择样本

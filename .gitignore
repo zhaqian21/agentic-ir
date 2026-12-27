@@ -57,3 +57,4 @@ Agentic_IR.txt
 !/repro479/verify04/pilot-15.txt
 /results/*
 !/results/musique-longcat-bm25.csv
+!/tools/qwen35_musique/metrics.csv

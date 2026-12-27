@@ -1,0 +1,115 @@
+{
+  "model": "Qwen/Qwen3.5-4B",
+  "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "all": {
+    "prompt": 353327340,
+    "cached": 334850112,
+    "output": 267539,
+    "net": 18744767,
+    "calls": 7903,
+    "search": 6062,
+    "read": 1630,
+    "tool_errors": 173,
+    "repeated_actions": 3974,
+    "n": 100,
+    "correct": 9,
+    "answered": 100,
+    "accuracy": 0.09,
+    "f1": 0.13642606516290726,
+    "recall10": 0.5599999999999999,
+    "at_step_limit": 70,
+    "with_repeats": 64,
+    "majority_repeats": 53,
+    "stops": {
+      "max_steps": 54,
+      "answer": 34,
+      "ctx_budget": 7,
+      "submit": 5
+    }
+  },
+  "phases": {
+    "agent": 7903,
+    "prefill": 61
+  },
+  "ids_sha256": "b0fa8508e9c456f828c08148196d4d5425490095104b4d711e8025a327d61756",
+  "by_hop": {
+    "2": {
+      "prompt": 105532277,
+      "cached": 100545408,
+      "output": 65247,
+      "net": 5052116,
+      "calls": 2564,
+      "search": 1615,
+      "read": 872,
+      "tool_errors": 62,
+      "repeated_actions": 1602,
+      "n": 34,
+      "correct": 5,
+      "answered": 34,
+      "accuracy": 0.14705882352941177,
+      "f1": 0.23206545776205217,
+      "recall10": 0.7941176470588235,
+      "at_step_limit": 24,
+      "with_repeats": 23,
+      "majority_repeats": 22,
+      "stops": {
+        "max_steps": 18,
+        "answer": 13,
+        "submit": 2,
+        "ctx_budget": 1
+      }
+    },
+    "3": {
+      "prompt": 118459798,
+      "cached": 111954240,
+      "output": 96559,
+      "net": 6602117,
+      "calls": 2600,
+      "search": 2061,
+      "read": 527,
+      "tool_errors": 1,
+      "repeated_actions": 1186,
+      "n": 33,
+      "correct": 2,
+      "answered": 33,
+      "accuracy": 0.06060606060606061,
+      "f1": 0.1137085137085137,
+      "recall10": 0.4949494949494949,
+      "at_step_limit": 22,
+      "with_repeats": 20,
+      "majority_repeats": 15,
+      "stops": {
+        "max_steps": 18,
+        "ctx_budget": 4,
+        "answer": 10,
+        "submit": 1
+      }
+    },
+    "4": {
+      "prompt": 129335265,
+      "cached": 122350464,
+      "output": 105733,
+      "net": 7090534,
+      "calls": 2739,
+      "search": 2386,
+      "read": 231,
+      "tool_errors": 110,
+      "repeated_actions": 1186,
+      "n": 33,
+      "correct": 2,
+      "answered": 33,
+      "accuracy": 0.06060606060606061,
+      "f1": 0.06060606060606061,
+      "recall10": 0.3838383838383838,
+      "at_step_limit": 24,
+      "with_repeats": 21,
+      "majority_repeats": 16,
+      "stops": {
+        "answer": 11,
+        "max_steps": 18,
+        "ctx_budget": 2,
+        "submit": 2
+      }
+    }
+  }
+}

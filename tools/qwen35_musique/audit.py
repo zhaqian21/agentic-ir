@@ -283,10 +283,12 @@ def main():
     result["by_hop"] = {str(h): aggregate([r for r in rows if r["hop"] == h]) for h in (2, 3, 4)}
     args.output.mkdir(parents=True, exist_ok=False)
     with (args.output / "metrics.csv").open("w", newline="", encoding="utf-8") as fp:
-        writer = csv.DictWriter(fp, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(fp, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    (args.output / "summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
+    (args.output / "summary.json").write_text(
+        json.dumps(result, indent=2) + "\n", encoding="utf8", newline="\n"
+    )
     print(json.dumps(result["all"], indent=2))
 
 

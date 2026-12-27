@@ -18,16 +18,16 @@ class FirstBatchTests(unittest.TestCase):
                 rows.append(
                     dict(instance_id=key, question=key, trajectory=[{"action": "search_s"}])
                 )
-                if key != "inherited":
-                    replies.append(
-                        dict(
-                            phase="agent",
-                            question=question_key(key, "2026-01-01"),
-                            started=1767225600,
-                            elapsed=elapsed,
-                        )
+                # A resumed run can carry both the earlier row and its receipts.
+                replies.append(
+                    dict(
+                        phase="agent",
+                        question=question_key(key, "2026-01-01"),
+                        started=1767225600,
+                        elapsed=elapsed,
                     )
-            (root / "reused-rows.json").write_text(json.dumps({"rows": ["inherited"]}))
+                )
+            (root / "reused-rows.json").write_text(json.dumps({"rows": {"inherited": "digest"}}))
             for name, items in [("run/rows.jsonl", rows), ("receipts.jsonl", replies)]:
                 (root / name).write_text("".join(json.dumps(o) + "\n" for o in items))
             self.assertEqual(list(sample(root, 2)), ["A", "B"])
